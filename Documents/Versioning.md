@@ -11,8 +11,8 @@ This document applies to all versions of NanaRun.
 
 ## The rule for build and revision number
 
-The build number is the number of days since May 1, 2024 because that day is the
-10th anniversary of the first version of NSudo is created and published.
+The build number is the number of days since May 1, 2026 because that day is the
+12th anniversary of the first version of NSudo is created and published.
 
 ~~The build number is the number of days since May 16, 2022 because the first
 version of NanaRun is created and published on that day.~~
