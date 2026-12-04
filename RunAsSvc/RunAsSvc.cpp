@@ -43,6 +43,16 @@
 // - REG_DWORD: RestartOnApplicationExit
 // - REG_DWORD: GracefulTerminationTimeout
 
+// std::vector<std::wstring> RunAsSvcGetAllApplicableServices()
+// {
+//     // Logic is simple.
+//     // - Type is SERVICE_WIN32_OWN_PROCESS
+//     // - Have RunAsSvc subkey under service key
+
+//     std::vector<std::wstring> Result;
+
+// }
+
 namespace
 {
     static std::wstring g_ServiceName;
