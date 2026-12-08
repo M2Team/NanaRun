@@ -90,9 +90,118 @@ struct EnvironmentConfiguration
     bool UseCurrentConsole = false;
 };
 
+////////////////////////////////////////////////////////////////////////////////
+
+#include <Windows.h>
+
 int main()
 {
+    DWORD LastError = ERROR_SUCCESS;
+
+    HANDLE SandboxTokenHandle = nullptr;
+
+
+    HANDLE CurrentProcessTokenHandle = nullptr;
+    if (::OpenProcessToken(
+        ::GetCurrentProcess(),
+        MAXIMUM_ALLOWED,
+        &CurrentProcessTokenHandle))
+    {
+        if (::CreateRestrictedToken(
+            CurrentProcessTokenHandle,
+            DISABLE_MAX_PRIVILEGE,
+            0,
+            nullptr,
+            0,
+            nullptr,
+            0,
+            nullptr,
+            &SandboxTokenHandle))
+        {
+            SID_IDENTIFIER_AUTHORITY MandatoryLabelAuthority =
+                SECURITY_MANDATORY_LABEL_AUTHORITY;
+            TOKEN_MANDATORY_LABEL MandatoryLabel = {};
+            if (::AllocateAndInitializeSid(
+                &MandatoryLabelAuthority,
+                1,
+                SECURITY_MANDATORY_LOW_RID,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                &MandatoryLabel.Label.Sid))
+            {
+                MandatoryLabel.Label.Attributes = SE_GROUP_INTEGRITY;
+                if (!::SetTokenInformation(
+                    SandboxTokenHandle,
+                    TokenIntegrityLevel,
+                    &MandatoryLabel,
+                    sizeof(TOKEN_MANDATORY_LABEL)))
+                {
+                    LastError = ::GetLastError();
+                }
+
+                ::FreeSid(MandatoryLabel.Label.Sid);
+            }
+            else
+            {
+                LastError = ::GetLastError();
+            }
+        }
+        else
+        {
+            LastError = ::GetLastError();
+        }
+
+        ::CloseHandle(CurrentProcessTokenHandle);
+    }
+    else
+    {
+        LastError = ::GetLastError();
+    }
+
+    if (ERROR_SUCCESS == LastError)
+    {
+        STARTUPINFOW StartupInfo = {};
+        StartupInfo.cb = sizeof(STARTUPINFOW);
+
+        PROCESS_INFORMATION ProcessInformation = {};
+
+        std::wstring CommandLine = L"cmd.exe";
+
+        if (::CreateProcessAsUserW(
+            SandboxTokenHandle,
+            nullptr,
+            CommandLine.data(),
+            nullptr,
+            nullptr,
+            FALSE,
+            CREATE_UNICODE_ENVIRONMENT,
+            nullptr,
+            nullptr,
+            &StartupInfo,
+            &ProcessInformation))
+        {
+            ::WaitForSingleObjectEx(
+                ProcessInformation.hProcess,
+                INFINITE,
+                FALSE);
+
+            ::CloseHandle(ProcessInformation.hThread);
+            ::CloseHandle(ProcessInformation.hProcess);
+        }
+        else
+        {
+            LastError = ::GetLastError();
+        }
+    }
+
     std::wprintf(L"Hello World! - NanaRun (Console)");
+
+    std::getchar();
 
     return 0;
 }
